@@ -73,39 +73,32 @@ textarea{width:100%;height:180px;font:12px monospace;background:var(--bg);color:
 #rep .rm{color:#555;margin:4px 0}
 #rep .rt{width:100%;border-collapse:collapse}#rep th,#rep td{border-bottom:1px solid #ccc;padding:4px 6px;white-space:normal;color:#111}#rep th{color:#444;font-size:11px;background:#f3f3f3}
 #rep .n{text-align:right}#rep .in{color:#157a4b}#rep .out{color:#c0392b}#rep .rp{break-inside:avoid}}
+.mbox{max-height:90vh;overflow:auto}.tt td{font-weight:700}
+[hidden]{display:none!important}#types button{flex:1;padding:11px 6px}
 </style>
 </head>
 <body>
 <main>
-<h1>Ledger</h1>
+<div class="head" style="margin-bottom:14px"><h1 style="margin:0">Ledger</h1><button class="btn p" data-act="menu" data-sc="all" data-ty="all">Reports &amp; share</button></div>
 <div class="sum" id="sum"></div>
 
 <section class="box">
-  <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="tabL" aria-selected="true" data-act="tab" data-v="loan">Loan / collection</button>
-    <button class="tab" role="tab" id="tabE" aria-selected="false" data-act="tab" data-v="exp">Expense</button>
-  </div>
-  <form id="fL" autocomplete="off">
-    <label>Person<input id="lp" required placeholder="Type or pick a name" autocomplete="off"><div class="sug" id="sug"></div></label>
-    <label>Direction<select id="ld"><option value="in">Incoming (received)</option><option value="out">Outgoing (given)</option></select></label>
+  <form id="f" autocomplete="off">
+    <div class="seg" id="types" style="grid-column:1/-1"><button type="button" data-act="type" data-v="out" aria-pressed="true">Loan given</button><button type="button" data-act="type" data-v="in" aria-pressed="false">Collection received</button><button type="button" data-act="type" data-v="exp" aria-pressed="false">Expense</button></div>
+    <label><span id="plab">Person</span><input id="lp" required placeholder="Type or pick a name" autocomplete="off"><div class="sug" id="sug"></div></label>
     <label>Amount<input id="la" type="number" min="0" step="0.01" required></label>
     <label>Date<input id="ldt" type="date" required></label>
-    <label>Note (optional)<input id="ln"></label>
-    <div class="row"><button class="btn p" id="lsave" type="submit">Add entry</button><button class="btn" type="button" data-act="cancel" id="lcancel" hidden>Cancel</button></div>
-  </form>
-  <form id="fE" autocomplete="off" hidden>
-    <label>Description<input id="ed" required></label>
-    <label>Amount<input id="ea" type="number" min="0" step="0.01" required></label>
-    <label>Status<select id="es"><option value="0">Not paid</option><option value="1">Paid</option></select></label>
-    <label>Paid date<input id="edt" type="date" disabled></label>
-    <div class="row"><button class="btn p" id="esave" type="submit">Add expense</button><button class="btn" type="button" data-act="cancel" id="ecancel" hidden>Cancel</button></div>
+    <label id="stw" hidden>Status<select id="es"><option value="0">Not paid</option><option value="1">Paid</option></select></label>
+    <label><span id="nlab">Note (optional)</span><input id="ln"></label>
+    <div class="row"><button class="btn p" id="save" type="submit">Add entry</button><button class="btn" type="button" data-act="cancel" id="cancel" hidden>Cancel</button></div>
   </form>
 </section>
 
 <section class="box">
   <div class="head"><h2>Expenses</h2>
-    <div class="seg" id="filt"><button data-act="filt" data-v="all" aria-pressed="true">All</button><button data-act="filt" data-v="paid" aria-pressed="false">Paid</button><button data-act="filt" data-v="unpaid" aria-pressed="false">Not paid</button></div><button class="btn s" data-act="pdf" data-s="exp">Export PDF</button></div>
-  <div class="scroll"><table><thead><tr><th>#</th><th>Description</th><th class="n">Amount</th><th>Status</th><th>Paid date</th><th>Actions</th></tr></thead><tbody id="eb"></tbody></table></div>
+    <div class="seg" id="filt"><button data-act="filt" data-v="all" aria-pressed="true">All</button><button data-act="filt" data-v="paid" aria-pressed="false">Paid</button><button data-act="filt" data-v="unpaid" aria-pressed="false">Not paid</button></div>
+    <button class="btn s" data-act="menu" data-sc="all" data-ty="exp">Reports &amp; share</button></div>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Description</th><th>Person</th><th class="n">Amount</th><th>Status</th><th>Paid date</th><th>Actions</th></tr></thead><tbody id="eb"></tbody></table></div>
   <div class="tot" id="etot"></div>
 </section>
 
@@ -114,8 +107,7 @@ textarea{width:100%;height:180px;font:12px monospace;background:var(--bg);color:
     <div class="row"><input id="q" type="search" placeholder="Search people" style="width:170px"><button class="btn s" data-act="expall">Expand all</button><button class="btn s" data-act="colall">Collapse all</button></div></div>
   <div id="people"></div>
 </section>
-
-<div class="row"><button class="btn p" data-act="pdf" data-s="all">Export PDF</button><button class="btn" data-act="share" data-s="all">Share summary</button><button class="btn" data-act="csv">Export CSV</button><button class="btn" data-act="backup">Backup data</button><button class="btn" data-act="restore">Restore backup</button><input type="file" id="rf" accept=".json,application/json" hidden><button class="btn d" data-act="reset">Delete all data</button></div>
+<input type="file" id="rf" accept=".json,application/json" hidden>
 </main>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
@@ -124,98 +116,157 @@ textarea{width:100%;height:180px;font:12px monospace;background:var(--bg);color:
 
 <script>
 (function(){
-var KEY='ledger-v1',S={expenses:[],tx:[]},filt='all',open={},editing=null,$=function(i){return document.getElementById(i)};
-try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.expenses&&p.tx)S=p}}catch(e){}
-function ser(){return JSON.stringify(S,function(k,v){return k==='x'||k==='y'||k==='_r'?undefined:v})}
+var KEY='ledger-v1',S={expenses:[],tx:[],names:[]},filt='all',open={},pf={},editing=null,$=function(i){return document.getElementById(i)};
+try{var raw=localStorage.getItem(KEY);if(raw){var d0=JSON.parse(raw);if(d0&&d0.expenses&&d0.tx)S=d0}}catch(e){}
+function ser(){return JSON.stringify(S,function(k,v){return k==='_r'?undefined:v})}
 function save(){try{localStorage.setItem(KEY,ser())}catch(e){}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function today(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function fd(s){if(!s)return '–';var a=s.split('-');return a[2]+'/'+a[1]+'/'+a[0]}
+function fd(s){if(!s)return '-';var a=s.split('-');return a[2]+'/'+a[1]+'/'+a[0]}
 function m(n){return '$'+Number(n).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2000)}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display='none'},2200)}
 function ask(msg,yes,ok){$('mbox').innerHTML='<p style="margin-top:0">'+esc(msg)+'</p><div class="row" style="justify-content:flex-end"><button class="btn" data-act="mno">Cancel</button><button class="btn p" data-act="myes">'+esc(ok||'Delete')+'</button></div>';$('modal').classList.add('on');ask.yes=yes}
 function closeM(){$('modal').classList.remove('on')}
-function people(){var o={};S.tx.forEach(function(t){var k=t.person.trim().toLowerCase();(o[k]=o[k]||{name:t.person.trim(),tx:[]}).tx.push(t)});return Object.keys(o).map(function(k){var p=o[k];p.in=0;p.out=0;p.tx.forEach(function(t){t[t.dir==='in'?'x':'y']=0;if(t.dir==='in')p.in+=t.amount;else p.out+=t.amount});p.bal=p.out-p.in;p.tx.sort(function(a,b){return a.date.localeCompare(b.date)});var r=0;p.tx.forEach(function(t){r+=t.dir==='in'?-t.amount:t.amount;t._r=r});p.tx.reverse();return p}).sort(function(a,b){return a.name.localeCompare(b.name)})}
-function render(){
- var tot=0,unp=0;S.expenses.forEach(function(e){tot+=e.amount;if(!e.paid)unp+=e.amount});
- var ti=0,to=0;S.tx.forEach(function(t){if(t.dir==='in')ti+=t.amount;else to+=t.amount});var net=to-ti;
- $('sum').innerHTML='<div><small>Total expenses</small><b>'+m(tot)+'</b></div><div><small>Unpaid expenses</small><b class="out">'+m(unp)+'</b></div><div><small>Total incoming</small><b class="in">'+m(ti)+'</b></div><div><small>Total outgoing</small><b class="out">'+m(to)+'</b></div><div class="big"><small>Net balance ('+(net>=0?'owed to you':'you owe')+')</small><b>'+m(Math.abs(net))+'</b></div>';
- var list=S.expenses.filter(function(e){return filt==='all'||(filt==='paid')===e.paid});
- $('eb').innerHTML=list.length?list.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td class="wrap">'+esc(e.desc)+'</td><td class="n">'+m(e.amount)+'</td><td><span class="badge '+(e.paid?'paid':'unpaid')+'">'+(e.paid?'Paid':'Not paid')+'</span></td><td>'+fd(e.paidDate)+'</td><td><div class="row">'+(e.paid?'':'<button class="btn s" data-act="pay" data-id="'+e.id+'">Mark as paid</button>')+'<button class="btn s" data-act="eedit" data-id="'+e.id+'">Edit</button><button class="btn s d" data-act="edel" data-id="'+e.id+'">Delete</button></div></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">No expenses here yet. Add one above.</td></tr>';
- var pt=0,ut=0;S.expenses.forEach(function(e){if(e.paid)pt+=e.amount;else ut+=e.amount});
- $('etot').innerHTML='<span>All: <b>'+m(tot)+'</b></span><span>Paid: <b class="in">'+m(pt)+'</b></span><span>Not paid: <b class="out">'+m(ut)+'</b></span>';
- var ps=people(),q=$('q').value.trim().toLowerCase();
- 
- var shown=ps.filter(function(p){return p.name.toLowerCase().indexOf(q)>-1});
- $('people').innerHTML=shown.length?shown.map(function(p){var k=p.name.toLowerCase(),o=open[k];
-  var b=p.bal===0?'Settled':(p.bal>0?'Owes you':'You owe');
-  return '<div class="person'+(o?' open':'')+'"><div class="ph" data-act="tog" data-k="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+(!!o)+'"><span class="arrow">▸</span><span class="pname">'+esc(p.name)+'</span><span class="stat">Incoming<b class="in">'+m(p.in)+'</b></span><span class="stat">Outgoing<b class="out">'+m(p.out)+'</b></span><span class="stat">'+b+'<b class="'+(p.bal>0?'out':p.bal<0?'in':'')+'">'+m(Math.abs(p.bal))+'</b></span></div><div class="pb"><div class="row" style="margin:10px 0"><button class="btn s p" data-act="addtx" data-name="'+esc(p.name)+'">Add transaction</button><button class="btn s" data-act="pdf" data-s="person" data-name="'+esc(p.name)+'">Export PDF</button><button class="btn s" data-act="share" data-s="person" data-name="'+esc(p.name)+'">Share</button></div><div class="scroll"><table><thead><tr><th>Date</th><th>Direction</th><th class="n">Amount</th><th class="n">Remaining</th><th>Note</th><th>Actions</th></tr></thead><tbody>'+p.tx.map(function(t){return '<tr><td>'+fd(t.date)+'</td><td class="'+(t.dir==='in'?'in':'out')+'">'+(t.dir==='in'?'Incoming':'Outgoing')+'</td><td class="n '+(t.dir==='in'?'in':'out')+'">'+m(t.amount)+'</td><td class="n">'+rb(t._r)+'</td><td class="wrap">'+esc(t.note)+'</td><td><div class="row"><button class="btn s" data-act="tedit" data-id="'+t.id+'">Edit</button><button class="btn s d" data-act="tdel" data-id="'+t.id+'">Delete</button></div></td></tr>'}).join('')+'</tbody></table></div></div></div>'}).join(''):'<div class="empty">'+(ps.length?'No one matches that search.':'No people yet. Add a loan or collection entry above.')+'</div>';
-}
-function tab(v){var l=v==='loan';$('fL').hidden=!l;$('fE').hidden=l;$('tabL').setAttribute('aria-selected',l);$('tabE').setAttribute('aria-selected',!l)}
-function resetForms(){editing=null;$('fL').reset();$('fE').reset();$('ldt').value=today();$('edt').disabled=true;$('lsave').textContent='Add entry';$('esave').textContent='Add expense';$('lcancel').hidden=true;$('ecancel').hidden=true}
+function addName(n){n=(n||'').trim();if(!n)return n;S.names=S.names||[];var f=S.names.filter(function(x){return x.toLowerCase()===n.toLowerCase()})[0];if(f)return f;S.names.push(n);S.names.sort(function(a,b){return a.localeCompare(b)});return n}
+function seed(){S.names=S.names||[];S.v=S.v||1;S.tx.forEach(function(t){t.person=addName(t.person)});S.expenses.forEach(function(e){if(e.person)e.person=addName(e.person)})}
+function people(){var o={};function g(n){var k=n.trim().toLowerCase();return o[k]=o[k]||{name:n.trim(),tx:[],ex:[],in:0,out:0,exT:0,exU:0}}
+ S.tx.forEach(function(t){g(t.person).tx.push(t)});S.expenses.forEach(function(e){if(e.person&&e.person.trim())g(e.person).ex.push(e)});
+ return Object.keys(o).map(function(k){var p=o[k],r=0;p.tx.sort(function(a,b){return a.date.localeCompare(b.date)});p.tx.forEach(function(t){if(t.dir==='in'){p.in+=t.amount;r-=t.amount}else{p.out+=t.amount;r+=t.amount}t._r=r});p.tx.reverse();p.ex.forEach(function(e){p.exT+=e.amount;if(!e.paid)p.exU+=e.amount});p.bal=Math.round((p.out-p.in)*100)/100;return p}).sort(function(a,b){return a.name.localeCompare(b.name)})}
+function totals(ps){var T={out:0,in:0,owed:0,owe:0,exT:0,exP:0,exU:0};ps.forEach(function(p){T.out+=p.out;T.in+=p.in;if(p.bal>0)T.owed+=p.bal;else if(p.bal<0)T.owe-=p.bal});S.expenses.forEach(function(e){T.exT+=e.amount;if(e.paid)T.exP+=e.amount;else T.exU+=e.amount});T.net=Math.round((T.out-T.in)*100)/100;return T}
+function rbt(v){v=Math.round(v*100)/100;return v===0?'Settled':v>0?'Owes you '+m(v):'You owe '+m(-v)}
+function rb(v){v=Math.round(v*100)/100;return '<span class="'+(v>0?'out':v<0?'in':'')+'">'+rbt(v)+'</span>'}
+function items(p,ty){var a=[];p.tx.forEach(function(t){if(ty==='all'||(ty==='loan'&&t.dir==='out')||(ty==='col'&&t.dir==='in'))a.push({k:t.dir==='out'?'loan':'col',d:t.date,t:t})});
+ if(ty==='all'||ty==='exp')p.ex.forEach(function(e){a.push({k:'exp',d:e.paidDate||e.added||'',t:e})});
+ a.sort(function(x,y){return y.d.localeCompare(x.d)});return a}
 function find(a,id){return S[a].filter(function(x){return x.id===id})[0]}
-function csv(){var r=[['Type','Person/Description','Direction/Status','Amount','Date','Paid date/Note']];
- S.tx.forEach(function(t){r.push(['Loan',t.person,t.dir==='in'?'Incoming':'Outgoing',t.amount,fd(t.date),t.note])});
- S.expenses.forEach(function(e){r.push(['Expense',e.desc,e.paid?'Paid':'Not paid',e.amount,'',e.paid?fd(e.paidDate):''])});
+function render(){var ps=people(),T=totals(ps);
+ $('sum').innerHTML='<div><small>Total expenses</small><b>'+m(T.exT)+'</b></div><div><small>Unpaid expenses</small><b class="out">'+m(T.exU)+'</b></div><div><small>Loans given</small><b class="out">'+m(T.out)+'</b></div><div><small>Collections received</small><b class="in">'+m(T.in)+'</b></div><div class="big"><small>'+(T.net<0?'You owe':'Owed to you')+'</small><b>'+m(Math.abs(T.net))+'</b></div>';
+ var list=S.expenses.filter(function(e){return filt==='all'||(filt==='paid')===e.paid});
+ $('eb').innerHTML=list.length?list.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td class="wrap">'+esc(e.desc)+'</td><td>'+esc(e.person||'-')+'</td><td class="n">'+m(e.amount)+'</td><td><span class="badge '+(e.paid?'paid':'unpaid')+'">'+(e.paid?'Paid':'Not paid')+'</span></td><td>'+fd(e.paidDate)+'</td><td><div class="row">'+(e.paid?'':'<button class="btn s" data-act="pay" data-id="'+e.id+'">Mark as paid</button>')+'<button class="btn s" data-act="eedit" data-id="'+e.id+'">Edit</button><button class="btn s d" data-act="edel" data-id="'+e.id+'">Delete</button></div></td></tr>'}).join(''):'<tr><td colspan="7" class="empty">No expenses here yet. Add one above.</td></tr>';
+ $('etot').innerHTML='<span>All: <b>'+m(T.exT)+'</b></span><span>Paid: <b class="in">'+m(T.exP)+'</b></span><span>Not paid: <b class="out">'+m(T.exU)+'</b></span>';
+ var q=$('q').value.trim().toLowerCase(),shown=ps.filter(function(p){return p.name.toLowerCase().indexOf(q)>-1});
+ $('people').innerHTML=shown.length?shown.map(function(p){var k=p.name.toLowerCase(),o=open[k],ty=pf[k]||'all',its=items(p,ty),nm=esc(p.name);
+  var rows=its.length?its.map(function(it){var t=it.t;
+   if(it.k==='exp')return '<tr><td>'+fd(it.d)+'</td><td>Expense</td><td class="n">'+m(t.amount)+'</td><td class="n">-</td><td class="wrap">'+esc(t.desc)+' <span class="badge '+(t.paid?'paid':'unpaid')+'">'+(t.paid?'Paid':'Not paid')+'</span></td><td><div class="row">'+(t.paid?'':'<button class="btn s" data-act="pay" data-id="'+t.id+'">Mark as paid</button>')+'<button class="btn s" data-act="eedit" data-id="'+t.id+'">Edit</button><button class="btn s d" data-act="edel" data-id="'+t.id+'">Delete</button></div></td></tr>';
+   var c=it.k==='loan'?'out':'in';return '<tr><td>'+fd(t.date)+'</td><td class="'+c+'">'+(it.k==='loan'?'Loan given':'Collection')+'</td><td class="n '+c+'">'+m(t.amount)+'</td><td class="n">'+rb(t._r)+'</td><td class="wrap">'+esc(t.note)+'</td><td><div class="row"><button class="btn s" data-act="tedit" data-id="'+t.id+'">Edit</button><button class="btn s d" data-act="tdel" data-id="'+t.id+'">Delete</button></div></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">Nothing here yet.</td></tr>';
+  return '<div class="person'+(o?' open':'')+'"><div class="ph" data-act="tog" data-k="'+esc(k)+'" role="button" tabindex="0" aria-expanded="'+(!!o)+'"><span class="arrow">▸</span><span class="pname">'+nm+'</span><span class="stat">Loans given<b class="out">'+m(p.out)+'</b></span><span class="stat">Collected<b class="in">'+m(p.in)+'</b></span>'+(p.ex.length?'<span class="stat">Expenses<b>'+m(p.exT)+'</b></span>':'')+'<span class="stat">'+(p.bal>0?'Owes you':p.bal<0?'You owe':'Settled')+'<b class="'+(p.bal>0?'out':p.bal<0?'in':'')+'">'+m(Math.abs(p.bal))+'</b></span><button class="btn s" data-act="menu" data-sc="person" data-ty="all" data-name="'+nm+'">Export</button></div>'
+  +'<div class="pb"><div class="row" style="margin:10px 0"><button class="btn s p" data-act="addtx" data-name="'+nm+'">Add loan / collection</button><button class="btn s" data-act="addex" data-name="'+nm+'">Add expense</button><button class="btn s" data-act="menu" data-sc="person" data-ty="all" data-name="'+nm+'">Export / share</button></div>'
+  +'<div class="seg" style="margin-bottom:8px">'+[['all','All'],['loan','Loans given'],['col','Collections'],['exp','Expenses']].map(function(f){return '<button data-act="pf" data-k="'+esc(k)+'" data-v="'+f[0]+'" aria-pressed="'+(ty===f[0])+'">'+f[1]+'</button>'}).join('')+'</div>'
+  +'<div class="scroll"><table><thead><tr><th>Date</th><th>Type</th><th class="n">Amount</th><th class="n">Remaining</th><th>Note</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>'}).join(''):'<div class="empty">'+(ps.length?'No one matches that search.':'No people yet. Add a loan or collection entry above.')+'</div>'}
+var cur='out';
+function setType(v){cur=v;document.querySelectorAll('#types button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.v===v)});var x=v==='exp';$('stw').hidden=!x;$('plab').textContent=x?'Person (optional)':'Person';$('lp').required=!x;$('nlab').textContent=x?'Description':'Note (optional)';$('ln').required=x;$('lp').placeholder=x?'Who is this for? (optional)':'Type or pick a name'}
+function resetForms(){editing=null;$('f').reset();$('ldt').value=today();$('save').textContent='Add entry';$('cancel').hidden=true;setType(cur)}
+function sugFor(inp,sg,next){var I=$(inp),G=$(sg);function show(){var v=I.value.trim().toLowerCase(),l=(S.names||[]).filter(function(n){var k=n.toLowerCase();return k!==v&&(!v||k.indexOf(v)>-1)}).sort(function(a,b){return (a.toLowerCase().indexOf(v)!==0)-(b.toLowerCase().indexOf(v)!==0)}).slice(0,8);G.innerHTML=l.map(function(n){return '<button type="button" data-n="'+esc(n)+'">'+esc(n)+'</button>'}).join('');G.style.display=l.length?'block':'none'}
+ I.addEventListener('input',show);I.addEventListener('focus',show);I.addEventListener('blur',function(){setTimeout(function(){G.style.display='none'},200)});
+ G.addEventListener('pointerdown',function(ev){var b=ev.target.closest('button');if(!b)return;ev.preventDefault();I.value=b.dataset.n;G.style.display='none';if(next)$(next).focus()})}
+function deliver(blob,name,type,title){var f;try{f=new File([blob],name,{type:type})}catch(e){}
+ function sv(){var u=URL.createObjectURL(blob);if(navigator.standalone){window.open(u,'_blank');return}var a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);toast('Saved '+name)}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:title||name}).catch(function(e){if(!e||e.name!=='AbortError')sv()})}else sv()}
+function dl(n,t,mt){deliver(new Blob([t],{type:mt}),n,mt,n)}
+var TL={all:'Everything',loan:'Loans given',col:'Collections received',exp:'Expenses'};
+function plist(sc,name){var ps=people();return sc==='person'?ps.filter(function(p){return p.name===name}):ps}
+function unlinked(){return S.expenses.filter(function(e){return !(e.person&&e.person.trim())})}
+function csvText(sc,ty,name){var r=[['Type','Person','Description / note','Amount','Date','Status','Paid date','Remaining balance']],ps=plist(sc,name);
+ ps.forEach(function(p){items(p,ty).slice().reverse().forEach(function(it){var t=it.t;r.push(it.k==='exp'?['Expense',p.name,t.desc,t.amount,fd(it.d),t.paid?'Paid':'Not paid',t.paid?fd(t.paidDate):'','']:[it.k==='loan'?'Loan given':'Collection',p.name,t.note,t.amount,fd(t.date),'','',rbt(t._r)])})});
+ if(sc!=='person'&&(ty==='all'||ty==='exp'))unlinked().forEach(function(e){r.push(['Expense','',e.desc,e.amount,fd(e.paidDate||e.added),e.paid?'Paid':'Not paid',e.paid?fd(e.paidDate):'',''])});
+ if(ty!=='exp'){r.push([],['Totals by person','Loans given','Collections received','Balance']);ps.forEach(function(p){r.push([p.name,p.out,p.in,rbt(p.bal)])});if(sc!=='person'){var T=totals(ps);r.push(['TOTAL',T.out,T.in,rbt(T.net)],['Owed to you',T.owed],['You owe',T.owe])}}
  return r.map(function(x){return x.map(function(c){c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')}).join('\n')}
-$('fL').addEventListener('submit',function(ev){ev.preventDefault();var name=$('lp').value.trim(),a=parseFloat($('la').value);if(!name||!(a>=0))return;
- name=addName(name);var o={person:name,dir:$('ld').value,amount:a,date:$('ldt').value,note:$('ln').value.trim()};
- if(editing&&editing.t==='tx'){Object.assign(find('tx',editing.id),o);toast('Changes saved')}else{o.id=uid();S.tx.push(o);toast('Entry added')}
- open[name.toLowerCase()]=true;save();resetForms();render()});
-$('fE').addEventListener('submit',function(ev){ev.preventDefault();var a=parseFloat($('ea').value),paid=$('es').value==='1';if(!(a>=0))return;
- var o={desc:$('ed').value.trim(),amount:a,paid:paid,paidDate:paid?($('edt').value||today()):''};
- if(editing&&editing.t==='ex'){Object.assign(find('expenses',editing.id),o);toast('Changes saved')}else{o.id=uid();S.expenses.push(o);toast('Expense added')}
- save();resetForms();render()});
-$('es').addEventListener('change',function(){var p=$('es').value==='1';$('edt').disabled=!p;if(p&&!$('edt').value)$('edt').value=today();if(!p)$('edt').value=''});
+function rtbl(h,r,n){return '<table class="rt"><thead><tr>'+h.map(function(x,i){return '<th'+(n&&n.indexOf(i)>-1?' class="n"':'')+'>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+r.join('')+'</tbody></table>'}
+function rrow(it){var t=it.t;if(it.k==='exp')return '<tr><td>'+fd(it.d)+'</td><td>Expense</td><td class="n">'+m(t.amount)+'</td><td class="n">-</td><td>'+esc(t.desc)+' ('+(t.paid?'paid':'not paid')+')</td></tr>';var c=it.k==='loan'?'out':'in';return '<tr><td>'+fd(t.date)+'</td><td class="'+c+'">'+(it.k==='loan'?'Loan given':'Collection')+'</td><td class="n">'+m(t.amount)+'</td><td class="n">'+rb(t._r)+'</td><td>'+esc(t.note)+'</td></tr>'}
+var oldTitle=document.title;
+function report(sc,ty,name){var ps=people(),T=totals(ps),list=plist(sc,name),h='<h1>'+(sc==='person'?esc(name)+' - statement':'Ledger report')+'</h1><p class="rm">'+TL[ty]+' &middot; Generated '+fd(today())+'</p>';
+ if(ty!=='exp'){var rows=list.map(function(p){return '<tr><td>'+esc(p.name)+'</td><td class="n">'+m(p.out)+'</td><td class="n">'+m(p.in)+'</td><td class="n">'+rb(p.bal)+'</td></tr>'});
+  if(sc!=='person')rows.push('<tr class="tt"><td>Total</td><td class="n">'+m(T.out)+'</td><td class="n">'+m(T.in)+'</td><td class="n">'+rbt(T.net)+'</td></tr>');
+  h+='<h2>'+(sc==='person'?'Totals':'Summary by person')+'</h2>'+(rows.length?rtbl(['Person','Loans given','Collections received','Balance'],rows,[1,2,3]):'<p class="rm">No people recorded.</p>');
+  if(sc!=='person')h+='<p class="rm">Owed to you: <b>'+m(T.owed)+'</b> &middot; You owe: <b>'+m(T.owe)+'</b> &middot; Net: <b>'+rbt(T.net)+'</b></p>'}
+ if(sc!=='person'&&(ty==='all'||ty==='exp'))h+='<p class="rm">Expenses total: <b>'+m(T.exT)+'</b> &middot; Paid: <b>'+m(T.exP)+'</b> &middot; Not paid: <b>'+m(T.exU)+'</b></p>';
+ list.forEach(function(p){var its=items(p,ty).slice().reverse();if(!its.length)return;h+='<div class="rp"><h2>'+esc(p.name)+'</h2>'+rtbl(['Date','Type','Amount','Remaining','Note'],its.map(rrow),[2,3])+(ty!=='exp'?'<p class="rm">Loans given '+m(p.out)+' &middot; Collected '+m(p.in)+' &middot; <b>'+esc(rbt(p.bal))+'</b></p>':'')+'</div>'});
+ if(sc!=='person'&&(ty==='all'||ty==='exp')){var ue=unlinked();h+='<h2>My expenses</h2>'+(ue.length?rtbl(['#','Description','Amount','Status','Paid date'],ue.map(function(e,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(e.desc)+'</td><td class="n">'+m(e.amount)+'</td><td>'+(e.paid?'Paid':'Not paid')+'</td><td>'+fd(e.paidDate)+'</td></tr>'}),[2]):'<p class="rm">No personal expenses recorded.</p>')}
+ $('rep').innerHTML=h;document.title='Ledger-'+(sc==='person'?name.replace(/\s+/g,'-')+'-':'')+ty+'-'+today();setTimeout(function(){window.print()},60)}
+function stext(sc,ty,name){var ps=people(),T=totals(ps),L=[];
+ if(sc==='person'){var p=ps.filter(function(x){return x.name===name})[0];if(!p)return '';L.push('Statement - '+p.name+' ('+TL[ty]+')','Date: '+fd(today()),'');items(p,ty).slice().reverse().forEach(function(it){var t=it.t;L.push(fd(it.d)+'  '+(it.k==='exp'?'Expense '+m(t.amount)+' ('+t.desc+', '+(t.paid?'paid':'not paid')+')':(it.k==='loan'?'Loan given ':'Collection received ')+m(t.amount)+(t.note?' ('+t.note+')':'')+'  |  Balance: '+rbt(t._r)))});L.push('','Loans given: '+m(p.out),'Collections received: '+m(p.in),'Balance: '+rbt(p.bal))}
+ else if(ty==='exp'){L.push('Expenses - '+fd(today()),'');S.expenses.forEach(function(e){L.push(esc0(e.desc)+(e.person?' ['+e.person+']':'')+': '+m(e.amount)+' ('+(e.paid?'paid '+fd(e.paidDate):'not paid')+')')});L.push('','Total: '+m(T.exT),'Paid: '+m(T.exP),'Not paid: '+m(T.exU))}
+ else{L.push('Ledger summary - '+TL[ty]+' - '+fd(today()),'');ps.forEach(function(p){if(ty==='loan'){if(p.out)L.push(p.name+': loans given '+m(p.out))}else if(ty==='col'){if(p.in)L.push(p.name+': collected '+m(p.in))}else L.push(p.name+': '+rbt(p.bal)+' (given '+m(p.out)+', collected '+m(p.in)+')')});L.push('','Owed to you: '+m(T.owed),'You owe: '+m(T.owe),'Net: '+rbt(T.net),'Expenses: '+m(T.exT)+' (not paid '+m(T.exU)+')')}
+ return L.join('\n')}
+function esc0(s){return String(s==null?'':s)}
+function col(s,w,r){s=String(s==null?'':s);if(s.length>w)s=s.slice(0,w-1)+'.';return r?s.padStart(w):s.padEnd(w)}
+function wrp(s,w){s=String(s||'');var o=[];while(s.length>w){o.push(s.slice(0,w));s=s.slice(w)}o.push(s);return o}
+function pdfLines(sc,ty,name){var ps=people(),T=totals(ps),list=plist(sc,name),L=[],R='-'.repeat(95);
+ function a(t,b){L.push({t:String(t),b:!!b})}
+ a(sc==='person'?name+' - statement':'Ledger report',1);a(TL[ty]+'  |  Generated '+fd(today()));a('');
+ if(ty!=='exp'){a(sc==='person'?'Totals':'Summary by person',1);var hd=function(n,g,c,b){return col(n,26)+' '+col(g,14,1)+' '+col(c,14,1)+' '+col(b,24)};a(hd('Person','Loans given','Collected','Balance'),1);a(R);
+  list.forEach(function(p){a(hd(p.name,m(p.out),m(p.in),rbt(p.bal)))});
+  if(sc!=='person'){a(R);a(hd('TOTAL',m(T.out),m(T.in),rbt(T.net)),1);a('');a('Owed to you: '+m(T.owed)+'   You owe: '+m(T.owe)+'   Net: '+rbt(T.net),1)}a('')}
+ if(sc!=='person'&&(ty==='all'||ty==='exp')){a('Expenses total: '+m(T.exT)+'   Paid: '+m(T.exP)+'   Not paid: '+m(T.exU),1);a('')}
+ list.forEach(function(p){var its=items(p,ty).slice().reverse();if(!its.length)return;a(p.name,1);a(col('Date',10)+' '+col('Type',11)+' '+col('Amount',13,1)+' '+col('Remaining',22)+' Note',1);a(R);
+  its.forEach(function(it){var t=it.t,w=it.k==='exp'?wrp(t.desc+' ('+(t.paid?'paid':'not paid')+')',35):wrp(t.note,35);a(col(fd(it.d),10)+' '+col(it.k==='exp'?'Expense':it.k==='loan'?'Loan given':'Collection',11)+' '+col(m(t.amount),13,1)+' '+col(it.k==='exp'?'-':rbt(t._r),22)+' '+w[0]);for(var i=1;i<w.length;i++)a(' '.repeat(60)+w[i])});
+  if(ty!=='exp'){a(R);a('Loans given '+m(p.out)+'   Collected '+m(p.in)+'   '+rbt(p.bal),1)}a('')});
+ if(sc!=='person'&&(ty==='all'||ty==='exp')){var ue=unlinked();a('My expenses',1);if(!ue.length)a('None recorded');else{a(col('#',3)+' '+col('Description',40)+' '+col('Amount',13,1)+' '+col('Status',9)+' Paid date',1);a(R);ue.forEach(function(e,i){var w=wrp(e.desc,40);a(col(i+1,3)+' '+col(w[0],40)+' '+col(m(e.amount),13,1)+' '+col(e.paid?'Paid':'Not paid',9)+' '+fd(e.paidDate));for(var j=1;j<w.length;j++)a('    '+w[j])})}}
+ return L}
+function pdfEsc(s){return s.replace(/[\\()]/g,'\\$&').replace(/[^\x20-\x7e]/g,function(c){var n=c.charCodeAt(0);return n<256?'\\'+('00'+n.toString(8)).slice(-3):'?'})}
+function pdfBuild(L){var per=Math.floor(762/12),pg=[];for(var i=0;i<L.length;i+=per)pg.push(L.slice(i,i+per));if(!pg.length)pg.push([{t:''}]);
+ var o=[],k;o[1]='<< /Type /Catalog /Pages 2 0 R >>';o[2]='<< /Type /Pages /Kids ['+pg.map(function(_,i){return (5+i*2)+' 0 R'}).join(' ')+'] /Count '+pg.length+' >>';
+ o[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>';o[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>';
+ pg.forEach(function(ls,i){var c='BT 12 TL 40 802 Td\n';ls.forEach(function(l){c+='/F'+(l.b?2:1)+' 9 Tf ('+pdfEsc(l.t)+') Tj T*\n'});c+='ET';
+  o[5+i*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+i*2)+' 0 R >>';o[6+i*2]='<< /Length '+c.length+' >>\nstream\n'+c+'\nendstream'});
+ var out='%PDF-1.4\n',off=[];for(k=1;k<o.length;k++){off[k]=out.length;out+=k+' 0 obj\n'+o[k]+'\nendobj\n'}
+ var xr=out.length;out+='xref\n0 '+o.length+'\n0000000000 65535 f \n';for(k=1;k<o.length;k++)out+=('0000000000'+off[k]).slice(-10)+' 00000 n \n';
+ out+='trailer\n<< /Size '+o.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+ var u=new Uint8Array(out.length);for(k=0;k<out.length;k++)u[k]=out.charCodeAt(k);return u}
+function makePdf(sc,ty,name){var L=pdfLines(sc,ty,name);
+ L.forEach(function(l){l.t=l.t.replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').replace(/\u00A0/g,' ')});
+ if(L.some(function(l){return /[^\x00-\xFF]/.test(l.t)})){toast('Special characters found - opening print view');report(sc,ty,name);return}
+ deliver(new Blob([pdfBuild(L)],{type:'application/pdf'}),'Ledger-'+(name?name.replace(/[^\w-]+/g,'-')+'-':'')+ty+'-'+today()+'.pdf','application/pdf','Ledger report')}
+function textBox(t){$('mbox').innerHTML='<h2 style="margin-bottom:8px">Copy this text</h2><textarea id="ct" readonly></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn p" data-act="mno">Close</button></div>';$('ct').value=t;$('modal').classList.add('on');try{$('ct').select()}catch(e){}}
+function copyTxt(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast('Copied - paste it into any app')},function(){textBox(t)})}else textBox(t)}
+function doShare(sc,ty,name,via){var t=stext(sc,ty,name),ti=sc==='person'?'Statement - '+name:'Ledger summary';
+ if(via==='mwa'){window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');return}
+ if(via==='mmail'){location.href='mailto:?subject='+encodeURIComponent(ti)+'&body='+encodeURIComponent(t);return}
+ if(navigator.share){navigator.share({title:ti,text:t}).catch(function(e){if(!e||e.name!=='AbortError')copyTxt(t)})}else copyTxt(t)}
+function openMenu(sc,ty,name){var ps=people();
+ $('mbox').innerHTML='<h2 style="margin-bottom:12px">Reports &amp; share</h2><div style="display:grid;gap:10px"><label>Person<select id="mp"><option value="">Everyone</option>'+ps.map(function(p){return '<option value="'+esc(p.name)+'"'+(sc==='person'&&p.name===name?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></label><label>Show<select id="mt">'+Object.keys(TL).map(function(k){return '<option value="'+k+'"'+(k===ty?' selected':'')+'>'+TL[k]+'</option>'}).join('')+'</select></label></div>'
+ +'<p style="color:var(--mute);margin:14px 0 6px;font-size:13px">Create a file</p><div class="row"><button class="btn p" data-act="mpdf">PDF</button><button class="btn" data-act="mcsv">CSV</button><button class="btn" data-act="mprint">Print</button></div><p style="color:var(--mute);margin:14px 0 6px;font-size:13px">Send as text</p><div class="row" style="margin-bottom:14px"><button class="btn" data-act="mshare">Share</button><button class="btn" data-act="mwa">WhatsApp</button><button class="btn" data-act="mmail">Email</button></div><hr style="border:0;border-top:1px solid var(--line)"><p style="color:var(--mute);margin:10px 0 6px;font-size:13px">Your data</p><div class="row"><button class="btn" data-act="backup">Backup data</button><button class="btn" data-act="restore">Restore backup</button><button class="btn d" data-act="reset">Delete all data</button></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-act="mno">Close</button></div>';
+ $('modal').classList.add('on')}
+function sel(){var n=$('mp').value;return{sc:n?'person':'all',ty:$('mt').value,name:n}}
+
+$('f').addEventListener('submit',function(ev){ev.preventDefault();var a=parseFloat($('la').value),pn=$('lp').value.trim(),d=$('ldt').value,n=$('ln').value.trim(),id=editing?editing.id:uid();if(!(a>=0)||!d)return;if(cur!=='exp'&&!pn)return;if(cur==='exp'&&!n)return;
+ if(editing){S.tx=S.tx.filter(function(x){return x.id!==editing.id});S.expenses=S.expenses.filter(function(x){return x.id!==editing.id})}
+ if(cur==='exp'){var paid=$('es').value==='1';S.expenses.push({id:id,desc:n,person:pn?addName(pn):'',amount:a,paid:paid,paidDate:paid?d:'',added:d});if(pn)open[pn.toLowerCase()]=true}
+ else{var name=addName(pn);S.tx.push({id:id,person:name,dir:cur,amount:a,date:d,note:n});open[name.toLowerCase()]=true}
+ toast(editing?'Changes saved':'Added');save();resetForms();render()});
 $('q').addEventListener('input',render);
 document.addEventListener('keydown',function(ev){if((ev.key==='Enter'||ev.key===' ')&&ev.target.classList&&ev.target.classList.contains('ph')){ev.preventDefault();ev.target.click()}if(ev.key==='Escape')closeM()});
-document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act]');if(!el)return;var a=el.dataset.act,id=el.dataset.id;
- if(a==='tab'){tab(el.dataset.v)}
+document.addEventListener('click',function(ev){var el=ev.target.closest('[data-act]');if(!el)return;var a=el.dataset.act,id=el.dataset.id;try{
+ if(a==='type'){setType(el.dataset.v)}
  else if(a==='cancel'){resetForms()}
  else if(a==='filt'){filt=el.dataset.v;document.querySelectorAll('#filt button').forEach(function(b){b.setAttribute('aria-pressed',b===el)});render()}
+ else if(a==='pf'){pf[el.dataset.k]=el.dataset.v;render()}
  else if(a==='pay'){var e=find('expenses',id);e.paid=true;e.paidDate=today();save();render();toast('Marked as paid')}
- else if(a==='eedit'){var e=find('expenses',id);tab('exp');editing={t:'ex',id:id};$('ed').value=e.desc;$('ea').value=e.amount;$('es').value=e.paid?'1':'0';$('edt').disabled=!e.paid;$('edt').value=e.paidDate||'';$('esave').textContent='Save changes';$('ecancel').hidden=false;$('fE').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(a==='eedit'){var e=find('expenses',id);setType('exp');editing={t:'ex',id:id};$('lp').value=e.person||'';$('la').value=e.amount;$('ldt').value=e.paid?e.paidDate:(e.added||today());$('ln').value=e.desc;$('es').value=e.paid?'1':'0';$('save').textContent='Save changes';$('cancel').hidden=false;$('f').scrollIntoView({behavior:'smooth',block:'center'})}
  else if(a==='edel'){ask('Delete this expense? This cannot be undone.',function(){S.expenses=S.expenses.filter(function(x){return x.id!==id});save();render();toast('Deleted')})}
  else if(a==='tog'){var k=el.dataset.k;open[k]=!open[k];render()}
  else if(a==='expall'||a==='colall'){people().forEach(function(p){open[p.name.toLowerCase()]=a==='expall'});render()}
- else if(a==='addtx'){tab('loan');resetForms();$('lp').value=el.dataset.name;$('la').focus();$('fL').scrollIntoView({behavior:'smooth',block:'center'})}
- else if(a==='tedit'){var t=find('tx',id);tab('loan');editing={t:'tx',id:id};$('lp').value=t.person;$('ld').value=t.dir;$('la').value=t.amount;$('ldt').value=t.date;$('ln').value=t.note;$('lsave').textContent='Save changes';$('lcancel').hidden=false;$('fL').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(a==='addtx'){resetForms();setType('out');$('lp').value=el.dataset.name;$('la').focus();$('f').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(a==='addex'){resetForms();setType('exp');$('lp').value=el.dataset.name;$('ln').focus();$('f').scrollIntoView({behavior:'smooth',block:'center'})}
+ else if(a==='tedit'){var t=find('tx',id);setType(t.dir);editing={t:'tx',id:id};$('lp').value=t.person;$('la').value=t.amount;$('ldt').value=t.date;$('ln').value=t.note;$('save').textContent='Save changes';$('cancel').hidden=false;$('f').scrollIntoView({behavior:'smooth',block:'center'})}
  else if(a==='tdel'){ask('Delete this transaction? This cannot be undone.',function(){S.tx=S.tx.filter(function(x){return x.id!==id});save();render();toast('Deleted')})}
- else if(a==='reset'){ask('Delete ALL expenses and people? This cannot be undone.',function(){S={expenses:[],tx:[]};open={};save();resetForms();render()},'Delete everything')}
- else if(a==='csv'){dl('ledger-expenses-loans.csv',csv(),'text/csv');toast('CSV saved')}else if(a==='backup'){dl('ledger-backup-'+today()+'.json',ser(),'application/json');toast('Backup saved')}else if(a==='restore'){$('rf').click()}else if(a==='csvold'){$('mbox').innerHTML='<h2 style="margin-bottom:8px">Export CSV</h2><p style="color:var(--mute);margin-top:0">Copy this text and paste it into a file or spreadsheet.</p><textarea id="ct" readonly></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-act="mno">Close</button><button class="btn p" data-act="copy">Copy CSV</button></div>';$('ct').value=csv();$('modal').classList.add('on')}
- else if(a==='copy'){var t=$('ct');t.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}toast(ok?'Copied':'Press Ctrl/Cmd+C to copy')}
- else if(a==='share'){doShare(el.dataset.s,el.dataset.name)}else if(a==='pdf'){report(el.dataset.s,el.dataset.name)}else if(a==='mno'){closeM()}
+ else if(a==='menu'){openMenu(el.dataset.sc,el.dataset.ty,el.dataset.name)}
+ else if(a==='mpdf'){var x=sel();closeM();makePdf(x.sc,x.ty,x.name)}
+ else if(a==='mprint'){var x=sel();closeM();report(x.sc,x.ty,x.name)}
+ else if(a==='mshare'||a==='mwa'||a==='mmail'){var x=sel();closeM();doShare(x.sc,x.ty,x.name,a)}
+ else if(a==='mcsv'){var x=sel();dl('ledger-'+(x.name?x.name.replace(/\s+/g,'-')+'-':'')+x.ty+'-'+today()+'.csv',csvText(x.sc,x.ty,x.name),'text/csv');toast('CSV saved')}
+ else if(a==='backup'){dl('ledger-backup-'+today()+'.json',ser(),'application/json');toast('Backup saved')}
+ else if(a==='restore'){$('rf').click()}
+ else if(a==='reset'){ask('Delete ALL expenses and people? This cannot be undone.',function(){S={expenses:[],tx:[],names:[]};open={};save();resetForms();render()},'Delete everything')}
+ else if(a==='mno'){closeM()}
  else if(a==='myes'){closeM();if(ask.yes)ask.yes()}
+}catch(err){toast('Error: '+(err&&err.message||err))}
 });
 $('modal').addEventListener('click',function(ev){if(ev.target===$('modal'))closeM()});
-function dl(n,t,mt){var b=new Blob([t],{type:mt}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
 $('rf').addEventListener('change',function(){var f=this.files[0];this.value='';if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!Array.isArray(d.expenses)||!Array.isArray(d.tx))throw 0;ask('Replace all current data with this backup?',function(){S=d;seed();save();open={};render();toast('Backup restored')},'Restore')}catch(e){toast('That file is not a Ledger backup')}};r.readAsText(f)});
-S.v=S.v||1;
-function rtbl(h,r,n){return '<table class="rt"><thead><tr>'+h.map(function(x,i){return '<th'+(n&&n.indexOf(i)>-1?' class="n"':'')+'>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+r.join('')+'</tbody></table>'}
-function rExp(){var pt=0,ut=0;var r=S.expenses.map(function(e,i){if(e.paid)pt+=e.amount;else ut+=e.amount;return '<tr><td>'+(i+1)+'</td><td>'+esc(e.desc)+'</td><td class="n">'+m(e.amount)+'</td><td>'+(e.paid?'Paid':'Not paid')+'</td><td>'+fd(e.paidDate)+'</td></tr>'});return '<h2>Expenses</h2>'+(r.length?rtbl(['#','Description','Amount','Status','Paid date'],r,[2])+'<p class="rm">Total '+m(pt+ut)+' · Paid '+m(pt)+' · Not paid '+m(ut)+'</p>':'<p class="rm">No expenses recorded.</p>')}
-function rPer(p){var b=p.bal===0?'Settled':(p.bal>0?p.name+' owes you ':'You owe '+p.name+' ')+m(Math.abs(p.bal));return '<div class="rp"><h2>'+esc(p.name)+'</h2>'+rtbl(['Date','Direction','Amount','Remaining','Note'],p.tx.map(function(t){return '<tr><td>'+fd(t.date)+'</td><td class="'+t.dir+'">'+(t.dir==='in'?'Incoming':'Outgoing')+'</td><td class="n">'+m(t.amount)+'</td><td class="n">'+rb(t._r)+'</td><td>'+esc(t.note)+'</td></tr>'}),[2,3])+'<p class="rm">Incoming '+m(p.in)+' · Outgoing '+m(p.out)+' · '+esc(b)+'</p></div>'}
-function rbt(v){v=Math.round(v*100)/100;return v===0?'Settled':v>0?'Owes you '+m(v):'You owe '+m(-v)}
-function rb(v){v=Math.round(v*100)/100;return '<span class="'+(v>0?'out':v<0?'in':'')+'">'+rbt(v)+'</span>'}
-function stmt(p){var L=['Statement - '+p.name,'Date: '+fd(today()),''];p.tx.slice().reverse().forEach(function(t){L.push(fd(t.date)+'  '+(t.dir==='in'?'Received ':'Given ')+m(t.amount)+(t.note?' ('+t.note+')':'')+'  |  Balance: '+rbt(t._r))});L.push('','Total given: '+m(p.out),'Total received: '+m(p.in),'Remaining: '+rbt(p.bal));return L.join('\n')}
-function doShare(sc,name){var ps=people(),t,ti;
- if(sc==='person'){var p=ps.filter(function(x){return x.name===name})[0];if(!p)return;t=stmt(p);ti='Statement - '+p.name}
- else{var L=['Ledger summary - '+fd(today()),''],unp=0,a=0,b=0;ps.forEach(function(p){L.push(p.name+': '+rbt(p.bal)+' (given '+m(p.out)+', received '+m(p.in)+')');a+=p.out;b+=p.in});S.expenses.forEach(function(e){if(!e.paid)unp+=e.amount});L.push('','Net with people: '+rbt(a-b),'Unpaid expenses: '+m(unp));t=L.join('\n');ti='Ledger summary'}
- if(navigator.share){navigator.share({title:ti,text:t}).catch(function(){})}
- else{var x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();toast(ok?'Copied - paste it into any app':'Sharing is not available here')}}
-var oldTitle=document.title;
-function report(sc,name){var ps=people(),h='<h1>'+(sc==='person'?esc(name)+' – statement':'Ledger report')+'</h1><p class="rm">Generated '+fd(today())+'</p>';
- if(sc==='person'){ps.filter(function(p){return p.name===name}).forEach(function(p){h+=rPer(p)})}
- else if(sc==='exp'){h+=rExp()}
- else{var tot=0,unp=0,ti=0,to=0;S.expenses.forEach(function(e){tot+=e.amount;if(!e.paid)unp+=e.amount});S.tx.forEach(function(t){if(t.dir==='in')ti+=t.amount;else to+=t.amount});
-  h+='<p class="rm">Expenses '+m(tot)+' (not paid '+m(unp)+') · Incoming '+m(ti)+' · Outgoing '+m(to)+'</p>'+rExp()+'<h2>People</h2>'+(ps.length?ps.map(rPer).join(''):'<p class="rm">No people recorded.</p>')}
- $('rep').innerHTML=h;document.title='Ledger-'+(sc==='person'?name.replace(/\s+/g,'-'):sc==='exp'?'expenses':'report')+'-'+today();setTimeout(function(){window.print()},60)}
 window.addEventListener('afterprint',function(){document.title=oldTitle;$('rep').innerHTML=''});
-function addName(n){n=n.trim();S.names=S.names||[];var f=S.names.filter(function(x){return x.toLowerCase()===n.toLowerCase()})[0];if(f)return f;S.names.push(n);S.names.sort(function(a,b){return a.localeCompare(b)});return n}
-function seed(){S.names=S.names||[];S.tx.forEach(function(t){t.person=addName(t.person)})}
-function showSug(){var v=$('lp').value.trim().toLowerCase(),l=(S.names||[]).filter(function(n){var k=n.toLowerCase();return k!==v&&(!v||k.indexOf(v)>-1)}).sort(function(a,b){return (a.toLowerCase().indexOf(v)!==0)-(b.toLowerCase().indexOf(v)!==0)}).slice(0,8),e=$('sug');e.innerHTML=l.map(function(n){return '<button type="button" data-n="'+esc(n)+'">'+esc(n)+'</button>'}).join('');e.style.display=l.length?'block':'none'}
-$('lp').addEventListener('input',showSug);$('lp').addEventListener('focus',showSug);$('lp').addEventListener('blur',function(){setTimeout(function(){$('sug').style.display='none'},200)});
-$('sug').addEventListener('pointerdown',function(ev){var b=ev.target.closest('button');if(!b)return;ev.preventDefault();$('lp').value=b.dataset.n;$('sug').style.display='none';$('la').focus()});
+sugFor('lp','sug','la');
 seed();save();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(function(){})}
