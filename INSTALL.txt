@@ -1,0 +1,9 @@
+LEDGER - install on your phone
+1. On a computer, go to app.netlify.com/drop and drag this unzipped folder onto the page (free, no card needed). Sign up if asked, then copy the web address it gives you.
+2. On your phone, open that address.
+   iPhone (Safari): Share > Add to Home Screen.
+   Android (Chrome): menu > Install app / Add to Home screen.
+3. Open Ledger from the home screen icon. It works offline and saves data on the phone.
+
+UPDATING: drag the new folder onto the SAME site in Netlify (Deploys tab). Keep the same address. Your data stays.
+BACKUP: use the Backup data button now and then.
